@@ -53,14 +53,14 @@ def get_test_system(user=None):
             return user
 
     class TestRuntimeWithRender(TestRuntime):  # pylint: disable=abstract-method
-        """Custom runtime that includes a basic render method."""
+        """
+        Test runtime that keeps xblock's real ``Runtime.render``, which calls the
+        block's view method, so view tests exercise ``student_view``/``public_view``.
+        """
 
         def __init__(self, services, anonymous_student_id="test-user-id"):
             super().__init__(services=services)
             self.anonymous_student_id = anonymous_student_id
-
-        def render(self, block, view_name, context):  # pylint: disable=signature-differs
-            return Mock(content=block.get_html())
 
     services = {
         "user": StubUserService(
@@ -134,10 +134,13 @@ class HtmlBlockCourseApiTestCase(unittest.TestCase):
         block = HtmlBlock(module_system, field_data, Mock())
         assert block.student_view_data() == {"enabled": True, "html": html}
 
-    @ddt.data("student_view")
+    @ddt.data("student_view", "public_view")
     def test_student_preview_view(self, view):
         """
         Ensure that student_view and public_view renders correctly.
+
+        Restored from openedx-platform `xmodule/tests/test_html_block.py`
+        (removed in openedx/openedx-platform#38748).
         """
         html = "<p>This is a test</p>"
         field_data = DictFieldData({"data": html})
