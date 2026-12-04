@@ -45,7 +45,6 @@ dependencies = [
     "openedx-calc",
     "path",
     "pyparsing",
-    "pytz",
     "random2",
     "requests",
     "shapely",
