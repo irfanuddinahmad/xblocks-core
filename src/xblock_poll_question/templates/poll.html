@@ -2,6 +2,6 @@
     id="{{ element_id }}"
     class="{{ element_class }}"
 >
-    <!-- Hidden field to read configuration JSON from. -->
-    <div class="{{ element_class }}_div" id="{{ element_id }}_json" style="display: none;">{{ configuration_json|safe}}</div>
+    <!-- Hidden field to read configuration JSON from. It is HTML-escaped, so poll.js reads it with .text(). -->
+    <div class="{{ element_class }}_div" id="{{ element_id }}_json" style="display: none;">{{ configuration_json }}</div>
 </div>
