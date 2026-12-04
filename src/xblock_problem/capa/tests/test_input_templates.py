@@ -10,7 +10,7 @@ from collections import OrderedDict
 
 from lxml import etree
 
-from xblock_problem.capa.inputtypes import Status
+from xblock_problem.capa.inputtypes import ChoiceGroup, Status
 from xblock_problem.capa.tests.helpers import capa_render_template
 from xblock_problem.markup import HTML
 from xblock_problem.stringify import stringify_children
@@ -229,6 +229,14 @@ class ChoiceGroupTemplateTest(TemplateTestCase):
 
     TEMPLATE_NAME = "choicegroup.html"
 
+    def render_to_xml(self, context_dict):
+        """Add ``selected_choice_ids`` as ``ChoiceGroup`` does, from the context's input type and value."""
+        context_dict = dict(
+            context_dict,
+            selected_choice_ids=ChoiceGroup.selected_choice_ids(context_dict["input_type"], context_dict["value"]),
+        )
+        return super().render_to_xml(context_dict)
+
     def setUp(self):
         super().setUp()
         choices = [("1", "choice 1"), ("2", "choice 2"), ("3", "choice 3")]
@@ -242,6 +250,37 @@ class ChoiceGroupTemplateTest(TemplateTestCase):
             "response_data": self.RESPONSE_DATA,
             "describedby_html": HTML(self.DESCRIBEDBY),
         }
+
+    def test_radio_label_marked_only_for_selected_choice(self):
+        """
+        With a radio choice selected, only that choice's label gets the correctness class,
+        even when another choice's ID is a prefix of it (choice_1 and choice_10).
+        """
+        self.context["choices"] = [("choice_1", "one"), ("choice_10", "ten")]
+        self.context["input_type"] = "radio"
+        self.context["value"] = "choice_10"
+        self.context["status"] = Status("incorrect")
+
+        xml = self.render_to_xml(self.context)
+
+        marked = "//label[@id='1-{}-label' and contains(@class, 'choicegroup_incorrect')]"
+        self.assert_has_xpath(xml, marked.format("choice_10"), self.context)
+        self.assert_no_xpath(xml, marked.format("choice_1"), self.context)
+
+    def test_radiogroup_selected_choice_checked(self):
+        """
+        In a ``<radiogroup>``, the value is a list of choice IDs; the selected radio is checked,
+        as with the Mako template.
+        """
+        self.context["input_type"] = "radio"
+        self.context["value"] = ["2"]
+
+        xml = self.render_to_xml(self.context)
+
+        self.assert_has_xpath(
+            xml, "//input[@id='input_1_2' and @checked='true' and contains(@class, 'submitted')]", self.context
+        )
+        self.assert_has_xpath(xml, "//input[@checked]", self.context)
 
     def test_problem_marked_correct(self):
         """
@@ -962,6 +1001,15 @@ class ChoiceTextGroupTemplateTest(TemplateTestCase):
             "value": self.VALUE_DICT,
             "response_data": self.RESPONSE_DATA,
         }
+
+    def test_text_input_value(self):
+        """The learner's saved answer for a text input is rendered back into it."""
+        self.context["choices"][0][1][1]["value"] = "5"
+
+        xml = self.render_to_xml(self.context)
+
+        self.assert_has_xpath(xml, "//input[@id='choiceinput_0_textinput_0' and @value='5']", self.context)
+        self.assert_has_xpath(xml, "//input[@id='choiceinput_1_textinput_0' and @value='']", self.context)
 
     def test_grouping_tag(self):
         """

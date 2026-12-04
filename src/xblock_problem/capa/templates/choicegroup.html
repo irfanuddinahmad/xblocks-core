@@ -9,17 +9,13 @@
         {% for choice_id, choice_label in choices %}
             <div class="field">
                 <input type="{{ input_type }}" name="input_{{ id }}{{ name_array_suffix }}" id="input_{{ id }}_{{ choice_id }}"
-                    class="field-input input-{{ input_type }}{% if input_type == 'radio' and choice_id == value or input_type != 'radio' and choice_id in value %} submitted{% endif %}" value="{{ choice_id }}"
+                    class="field-input input-{{ input_type }}{% if choice_id in selected_choice_ids %} submitted{% endif %}" value="{{ choice_id }}"
                     {# If the student selected this choice... #}
-                    {% if input_type == 'radio' and choice_id == value or input_type != 'radio' and choice_id in value %}
-                        checked="true"
-                    {% elif input_type != 'radio' and choice_id in value %}
-                        checked="true"
-                    {% endif %}
+                    {% if choice_id in selected_choice_ids %}checked="true"{% endif %}
                     />
                     <label id="{{ id }}-{{ choice_id }}-label"
                            for="input_{{ id }}_{{ choice_id }}"
-                           class="response-label field-label label-inline{% if choice_id in value and status.classname and show_correctness != 'never' %} choicegroup_{{ status.classname }}{% endif %}"
+                           class="response-label field-label label-inline{% if choice_id in selected_choice_ids and status.classname and show_correctness != 'never' %} choicegroup_{{ status.classname }}{% endif %}"
                            {{ describedby_html }}>
                         <div>{{ choice_label|safe }}</div>
                     </label>

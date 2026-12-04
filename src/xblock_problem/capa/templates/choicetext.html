@@ -25,15 +25,11 @@
                             {% if content_node.type == 'text' %}
                                 <span class="mock_label">{{ content_node.contents }}</span>
                             {% else %}
-                                {% with my_id=content_node.contents|default:'' %}
-                                    {% with my_val=value.my_id|default:'' %}
-                                        <input class="ctinput"
-                                               type="text"
-                                               name="{{ content_node.contents }}"
-                                               id="{{ content_node.contents }}"
-                                               value="{{ my_val }}" />
-                                    {% endwith %}
-                                {% endwith %}
+                                <input class="ctinput"
+                                       type="text"
+                                       name="{{ content_node.contents }}"
+                                       id="{{ content_node.contents }}"
+                                       value="{{ content_node.value }}" />
                             {% endif %}
                             <span class="mock_label">{{ content_node.tail_text }}</span>
                         {% endfor %}

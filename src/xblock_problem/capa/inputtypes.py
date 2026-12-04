@@ -500,7 +500,24 @@ class ChoiceGroup(InputTypeBase):
         return [Attribute("show_correctness", "always"), Attribute("submitted_message", _("Answer received."))]
 
     def _extra_context(self):
-        return {"input_type": self.html_input_type, "choices": self.choices, "name_array_suffix": self.suffix}
+        return {
+            "input_type": self.html_input_type,
+            "choices": self.choices,
+            "name_array_suffix": self.suffix,
+            "selected_choice_ids": self.selected_choice_ids(self.html_input_type, self.value),
+        }
+
+    @staticmethod
+    def selected_choice_ids(input_type, value):
+        """
+        Return the choice IDs the learner selected, for the template's ``choice_id in ...`` checks.
+
+        A radio input in a ``<choicegroup>`` stores one choice ID as a string, and ``in`` on a string matches
+        substrings ("choice_1" in "choice_10"), so wrap it in a list. Other inputs store a list of choice IDs.
+        """
+        if input_type == "radio" and isinstance(value, str):
+            return [value]
+        return value
 
     @staticmethod
     def extract_choices(element, i18n, text_only=False):
@@ -1526,7 +1543,27 @@ class ChoiceTextGroup(InputTypeBase):
         `input_type` is either 'radio' or 'checkbox' indicating whether the choices for
         this problem will have radiobuttons or checkboxes.
         """
-        return {"input_type": self.html_input_type, "choices": self.choices}
+        return {"input_type": self.html_input_type, "choices": self._choices_with_text_input_values()}
+
+    def _choices_with_text_input_values(self):
+        """
+        Return `self.choices` with each text input's `value` set to the learner's saved answer for it.
+
+        `self.value` maps input names to answers. The template can't look up a dict key from a variable,
+        so the lookup happens here.
+        """
+        if not isinstance(self.value, dict):
+            return self.choices
+        return [
+            (
+                choice_id,
+                [
+                    ({**node, "value": self.value.get(node["contents"], "")} if node["type"] == "textinput" else node)
+                    for node in components
+                ],
+            )
+            for choice_id, components in self.choices
+        ]
 
     @staticmethod
     def extract_choices(element, i18n):

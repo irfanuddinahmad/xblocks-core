@@ -28,7 +28,7 @@ from lxml import etree
 from pyparsing import ParseException
 
 from xblock_problem.capa import inputtypes
-from xblock_problem.capa.tests.helpers import mock_capa_system
+from xblock_problem.capa.tests.helpers import capa_render_template, mock_capa_system
 from xblock_problem.markup import HTML
 
 # just a handy shortcut
@@ -147,6 +147,7 @@ class ChoiceGroupTest(unittest.TestCase):
             "show_correctness": "always",
             "submitted_message": "Answer received.",
             "name_array_suffix": expected_suffix,  # what is this for??
+            "selected_choice_ids": ["foil3"] if expected_input_type == "radio" else "foil3",
             "response_data": RESPONSE_DATA,
             "describedby_html": DESCRIBEDBY.format(status_id="sky_input"),
         }
@@ -1183,6 +1184,38 @@ class TestChoiceText(unittest.TestCase):
         expected ouput
         """
         self.check_group("checkboxtextgroup", "choice", "checkbox")
+
+    def test_saved_text_input_values(self):
+        """
+        The learner's saved answers for the text inputs are rendered back into them,
+        as the Mako template did with ``value.get(my_id, '')``.
+        """
+        xml_str = (
+            "<radiotextgroup>"
+            '<choice correct="true" name="choiceinput_0">'
+            'The number<numtolerance_input name="choiceinput_0_textinput_0"/>is the mean'
+            "</choice>"
+            '<choice correct="false" name="choiceinput_1">'
+            'The number<decoy_input name="choiceinput_1_textinput_0"/>is the median'
+            "</choice>"
+            "</radiotextgroup>"
+        )
+        state = {
+            "value": {"choiceinput_0": "choiceinput_0", "choiceinput_0_textinput_0": "5"},
+            "id": "choicetext_input",
+            "status": inputtypes.Status("incorrect"),
+            "response_data": RESPONSE_DATA,
+        }
+        the_input = lookup_tag("radiotextgroup")(
+            mock_capa_system(capa_render_template), etree.fromstring(xml_str), state
+        )
+
+        html = the_input.get_html()
+
+        assert html.xpath("//input[@id='choiceinput_0_textinput_0']/@value") == ["5"]
+        assert html.xpath("//input[@id='choiceinput_1_textinput_0']/@value") == [""]
+        # The parsed choices themselves are left unchanged.
+        assert the_input.choices[0][1][1]["value"] == ""
 
     def test_invalid_tag(self):
         """

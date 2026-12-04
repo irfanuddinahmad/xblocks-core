@@ -2331,6 +2331,44 @@ class ProblemBlockTest(unittest.TestCase):
         assert html is not None
         # assert that we got here without exploding
 
+    def test_submit_disabled_cta_event_data(self):
+        """
+        The "Shift due dates" button passes the CTA's event data to ``emit_event()`` as a JS object,
+        as the Mako template did, not as a string literal broken by the quotes inside it.
+        """
+        block = CapaFactory.create()
+        block.should_enable_submit_button = Mock(return_value=False)
+        event_data = {
+            "event_name": "post_event",
+            "post_data": {
+                "body_params": {"course_id": "course-v1:edX+DemoX+Demo"},
+                "url": "http://lms.example.org/api/course_experience/v1/reset_course_deadlines",
+            },
+            "research_event_data": {
+                "block_id": "block-v1:edX+DemoX+Demo+type@problem+block@p1",
+                "location": "problem-view",
+            },
+        }
+        cta_service = Mock()
+        cta_service.get_ctas.return_value = [
+            {
+                "link": "/reset",
+                "link_name": "Shift due dates",
+                "description": "Missed deadlines",
+                "event_data": event_data,
+            }
+        ]
+        real_service = block.runtime.service
+
+        def service(blk, name):
+            return cta_service if name == "call_to_action" else real_service(blk, name)
+
+        with patch.object(block.runtime, "service", side_effect=service):
+            html = block.get_problem_html(encapsulate=False)
+
+        onclick = etree.HTML(html).xpath("//button[contains(@class, 'submit-cta-link-button')]/@onclick")
+        assert onclick == [f"emit_event({event_data!r})"]
+
     @patch("xblock_problem.block.render_to_string")
     def test_get_problem_html(self, render_template):
         """Verify problem HTML rendering uses correct template context and encapsulation."""
