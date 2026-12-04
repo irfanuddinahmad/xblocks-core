@@ -1,12 +1,17 @@
-.wrapper-comp-editor {
+.annotatable-editor .wrapper-comp-editor {
     display: block;
 }
-.wrapper-comp-editor.is-inactive {
+.annotatable-editor .wrapper-comp-editor.is-inactive {
     display: none;
 }
-.wrapper-comp-editor.latex-problem {
+.annotatable-editor .wrapper-comp-editor.latex-problem {
     margin-top: 50px;
 }
-div.wrapper-comp-editor.is-inactive ~ div.launch-latex-compiler {
+.annotatable-editor div.wrapper-comp-editor.is-inactive ~ div.launch-latex-compiler {
     display: none;
+}
+.annotatable-editor .CodeMirror {
+    background: #fff;
+    font-size: 13px;
+    color: #3c3c3c;
 }
