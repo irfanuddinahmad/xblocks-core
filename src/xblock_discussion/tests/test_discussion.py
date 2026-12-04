@@ -1,5 +1,6 @@
 """Tests for DiscussionXBLock"""
 
+import datetime
 import itertools
 import random
 import string
@@ -8,9 +9,10 @@ from unittest import TestCase, mock
 
 import ddt
 from lxml import etree
+from xblock.core import XBlockMixin
 from xblock.field_data import DictFieldData
-from xblock.fields import NO_CACHE_VALUE, UNIQUE_ID, ScopeIds
-from xblock.runtime import Runtime
+from xblock.fields import NO_CACHE_VALUE, UNIQUE_ID, Boolean, Date, Scope, ScopeIds
+from xblock.runtime import Mixologist, Runtime
 
 from xblock_discussion import DiscussionXBlock
 
@@ -138,6 +140,38 @@ class DiscussionXBlockImportExportTests(TestCase):
         except AssertionError:
             print(xblock_xml, xblock_definition_xml)
             raise
+
+    @mock.patch(DISCUSSION_XBLOCK_LOCATION + ".load_definition_xml")
+    def test_legacy_export_format_typed_values(self, patched_load_definition_xml):
+        """
+        Values from a legacy definition file and policy.json get the type of the field they set.
+
+        Before, a ``start`` attribute stayed a string, so saving the block raised
+        "Cannot convert '...' to json" and the course import dropped it.
+        """
+
+        class PlatformFieldsMixin(XBlockMixin):
+            """Some of the typed fields the platform's runtime adds to every block."""
+
+            start = Date(scope=Scope.settings)
+            visible_to_staff_only = Boolean(scope=Scope.settings, default=False)
+
+        mixed_class = Mixologist([PlatformFieldsMixin]).mix(DiscussionXBlock)
+        self.runtime_mock.construct_xblock_from_class = mock.Mock(
+            side_effect=lambda cls, keys: cls(self.runtime_mock, scope_ids=keys, field_data=DictFieldData({}))
+        )
+        self.runtime_mock.get_policy = mock.Mock(return_value={"visible_to_staff_only": "true"})
+        patched_load_definition_xml.return_value = (
+            etree.fromstring('<discussion discussion_id="d1" start="2021-01-01T00:00:00Z"/>'),
+            "irrelevant",
+        )
+
+        block = mixed_class.parse_xml(etree.fromstring('<discussion url_name="d"/>'), self.runtime_mock, self.keys)
+
+        assert block.discussion_id == "d1"
+        assert block.start == datetime.datetime(2021, 1, 1, tzinfo=datetime.UTC)
+        assert block.visible_to_staff_only is True
+        block.save()
 
     def test_export_default_discussion_id(self):
         """

@@ -437,7 +437,9 @@ class LegacyXmlMixin:
                 value["filename"] = definition.get("filename", ["", None])
                 xblock.xml_attributes.update(value)
             elif field_name in xblock.fields:
-                setattr(xblock, field_name, value)
+                # XML attributes and policy values are JSON-ish (e.g. "2021-01-01T00:00:00Z" for a Date field),
+                # so convert them to the field's type, as the platform's XmlMixin does.
+                setattr(xblock, field_name, xblock.fields[field_name].from_json(value))
 
         xblock.children = children
 

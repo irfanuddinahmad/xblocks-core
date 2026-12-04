@@ -262,4 +262,5 @@ class DiscussionXBlock(XBlock, StudioEditableXBlockMixin, LegacyXmlMixin):
 
         for field_name, value in metadata.items():
             if field_name in block.fields:
-                setattr(block, field_name, value)
+                # Convert the JSON-ish XML/policy value to the field's type (e.g. a Date for "start").
+                setattr(block, field_name, block.fields[field_name].from_json(value))
