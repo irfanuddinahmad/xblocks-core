@@ -1,6 +1,8 @@
 [build-system]
 requires = ["setuptools>=64", "setuptools-scm>=8.0"]
-build-backend = "setuptools.build_meta"
+# setuptools, plus a check that the webpack bundles exist; see the module docstring.
+build-backend = "xblocks_core_build"
+backend-path = ["build_backend"]
 
 [project]
 name = "xblocks-core"
