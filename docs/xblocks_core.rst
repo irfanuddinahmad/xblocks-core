@@ -8,6 +8,7 @@ Subpackages
    :maxdepth: 4
 
    xblocks_core.legacy_utils
+   xblocks_core.tests
 
 Module contents
 ---------------
