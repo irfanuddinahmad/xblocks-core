@@ -31,6 +31,14 @@ function Annotatable(runtime, element) {
 
     var $el = $(element);
 
+    /*
+    Find elements inside this block only, so that two Annotatable blocks on a page don't
+    toggle each other (the built-in block's `this.$`).
+    */
+    function find(selector) {
+        return $(selector, element);
+    }
+
     init();
 
     function init() {
@@ -48,8 +56,8 @@ function Annotatable(runtime, element) {
         /*
         Initialize toggle handlers for the instructions and annotations sections
         */
-        $(toggleAnnotationsSelector).on('click', onClickToggleAnnotations);
-        $(toggleInstructionsSelector).on('click', onClickToggleInstructions);
+        find(toggleAnnotationsSelector).on('click', onClickToggleAnnotations);
+        find(toggleInstructionsSelector).on('click', onClickToggleInstructions);
 
         /*
         Initialize handler for 'reply to annotation' events that scroll to
@@ -73,7 +81,7 @@ function Annotatable(runtime, element) {
         /*
         Tooltips are used to display annotations for highlighted text spans
         */
-        $(spanSelector).each(function(index, el) {
+        find(spanSelector).each(function(index, el) {
             $(el).qtip(getSpanTipOptions(el));
         });
     }
@@ -99,7 +107,7 @@ function Annotatable(runtime, element) {
                 Where the tooltip was triggered (i.e., the annotation span)
                 */
                 target: $(el),
-                container: $(wrapperSelector),
+                container: find(wrapperSelector),
                 adjust: {
                     y: -5,
                 },
@@ -219,7 +227,7 @@ function Annotatable(runtime, element) {
 
     function getSpanForProblemReturn(el) {
         var problemId = $(problemReturnSelector).index(el);
-        return $(spanSelector).filter("[data-problem-id='" + problemId + "']");
+        return find(spanSelector).filter("[data-problem-id='" + problemId + "']");
     }
 
     function getProblem(el) {
@@ -246,7 +254,7 @@ function Annotatable(runtime, element) {
 
     function toggleAnnotationButtonText(hide) {
         var buttonText = hide ? gettext('Show Annotations') : gettext('Hide Annotations');
-        $(toggleAnnotationsSelector).text(buttonText);
+        find(toggleAnnotationsSelector).text(buttonText);
     }
 
     function toggleInstructions() {
@@ -259,16 +267,16 @@ function Annotatable(runtime, element) {
     function toggleInstructionsButton(hide) {
         var txt = hide ? gettext('Expand Instructions') : gettext('Collapse Instructions');
         var cls = hide ? ['expanded', 'collapsed'] : ['collapsed', 'expanded'];
-        $(toggleInstructionsSelector).text(txt).removeClass(cls[0]).addClass(cls[1]);
+        find(toggleInstructionsSelector).text(txt).removeClass(cls[0]).addClass(cls[1]);
     }
 
     function toggleInstructionsText(hide) {
         var slideMethod = hide ? 'slideUp' : 'slideDown';
-        $(instructionsSelector)[slideMethod]();
+        find(instructionsSelector)[slideMethod]();
     }
 
     function toggleSpans(hide) {
-        $(spanSelector).toggleClass('hide', hide, 250);
+        find(spanSelector).toggleClass('hide', hide, 250);
     }
 
     function replyTo(buttonEl) {
@@ -350,7 +358,7 @@ function Annotatable(runtime, element) {
 
     function findVisibleTips() {
         var visible = [];
-        $(spanSelector).each(function(index, el) {
+        find(spanSelector).each(function(index, el) {
             var api = $(el).qtip('api');
             var tip = $(api && api.elements.tooltip);
             if (tip.is(':visible')) {

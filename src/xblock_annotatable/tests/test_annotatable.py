@@ -1,7 +1,9 @@
 """Tests for the AnnotatableBlock."""
 
 import json
+import re
 import unittest
+from importlib import resources
 from unittest.mock import MagicMock, Mock, patch
 
 from lxml import etree
@@ -236,3 +238,76 @@ class AnnotatableBlockI18nJsCatalogTest(unittest.TestCase):
         assert js[0].kind == "url"
         assert js[0].data == "/static/catalog.js"
         assert "function Annotatable(" in js[1].data
+
+    def test_studio_view_loads_catalog_before_editor_js(self):
+        """The editor's JS gets the block's translation catalog too, loaded before it."""
+        runtime = TestRuntime()
+        block = AnnotatableBlock(
+            runtime,
+            DictFieldData({"data": AnnotatableBlockTestCase.sample_xml}),
+            ScopeIds("user_id", "block_type", "block_id", "context_key"),
+        )
+        with patch("xblock.runtime.NullI18nService.get_javascript_i18n_catalog_url", return_value="/static/catalog.js"):
+            fragment = block.studio_view()
+
+        js = [r for r in fragment.resources if r.mimetype == "application/javascript"]
+        assert js[0].kind == "url"
+        assert js[0].data == "/static/catalog.js"
+        assert "function AnnotatableEditor(" in js[1].data
+
+
+class AnnotatableStaticAssetsTest(unittest.TestCase):
+    """Checks on the block's static JS and CSS, which the built-in block got right."""
+
+    @staticmethod
+    def read(path):
+        return resources.files("xblock_annotatable").joinpath(path).read_text(encoding="utf-8")
+
+    def make_block(self):
+        return AnnotatableBlock(
+            TestRuntime(),
+            DictFieldData({"data": AnnotatableBlockTestCase.sample_xml}),
+            ScopeIds("user_id", "block_type", "block_id", "context_key"),
+        )
+
+    def test_editor_does_not_replace_platform_global(self):
+        """
+        The editor's initializer isn't named ``XMLEditingDescriptor``.
+
+        The platform defines a global with that name for other blocks' XML editors
+        (``xmodule/js/src/raw/edit/xml.js``), and the editor's JS would replace it.
+        """
+        fragment = self.make_block().studio_view()
+        js = self.read("static/js/src/annotatable_editor.js")
+
+        assert fragment.js_init_fn == "AnnotatableEditor"
+        assert f"function {fragment.js_init_fn}(runtime, element)" in js
+        assert "function XMLEditingDescriptor" not in js
+
+    def test_editor_messages_are_translatable(self):
+        """The editor's save and error messages go through gettext()."""
+        js = self.read("static/js/src/annotatable_editor.js")
+        for message in (
+            "Saving...",
+            "Unable to save",
+            "There was an issue saving the settings. Please try again.",
+        ):
+            assert f"gettext('{message}')" in js, message
+        assert "window.XBlockAnnotatableI18N" in js
+
+    def test_css_rules_are_scoped_to_the_block(self):
+        """Every CSS rule is scoped to the block's root element, so it can't restyle other blocks."""
+        for path, root in (
+            ("static/css/annotatable.css", ".annotatable-wrapper"),
+            ("static/css/annotatable_editor.css", ".annotatable-editor"),
+        ):
+            css = re.sub(r"/\*.*?\*/", "", self.read(path), flags=re.S)
+            selectors = [s.strip() for s in re.findall(r"([^{}@;]+)\{", css)]
+            assert selectors, path
+            for selector in selectors:
+                assert selector == root or selector.startswith(f"{root} "), (path, selector)
+
+    def test_editor_root_has_scope_class(self):
+        """The editor's root element carries the class its CSS is scoped to."""
+        html = self.make_block().studio_view().content
+        assert 'class="editor-with-buttons annotatable-editor"' in html

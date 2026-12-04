@@ -241,8 +241,9 @@ class AnnotatableBlock(LegacyXmlMixin, XBlock):
         )
 
         frag.add_css(resource_loader.load_unicode("static/css/annotatable_editor.css"))
+        self._add_i18n_js_catalog(frag)
         frag.add_javascript(resource_loader.load_unicode("static/js/src/annotatable_editor.js"))
-        frag.initialize_js("XMLEditingDescriptor")
+        frag.initialize_js("AnnotatableEditor")
         return frag
 
     @XBlock.json_handler
