@@ -62,6 +62,7 @@ import textwrap
 from unittest import mock
 from urllib import parse
 from xml.sax.saxutils import escape
+from zoneinfo import ZoneInfo
 
 import markupsafe
 import nh3
@@ -71,7 +72,6 @@ from django.utils.translation import gettext_noop as _
 from lxml import etree
 from oauthlib.oauth1.rfc5849 import signature
 from opaque_keys.edx.keys import CourseKey
-from pytz import UTC
 from web_fragments.fragment import Fragment
 from webob import Response
 from xblock.core import List, Scope, String, XBlock
@@ -94,7 +94,7 @@ log = logging.getLogger(__name__)
 
 DOCS_ANCHOR_TAG_OPEN = (
     "<a rel='noopener' target='_blank' "
-    "href='https://edx.readthedocs.io/projects/edx-partner-course-staff/en/latest/exercises_tools/lti_component.html'>"
+    "href='https://docs.openedx.org/en/latest/educators/navigation/components_activities.html#lti-component'>"
 )
 BREAK_TAG = "<br />"
 
@@ -389,6 +389,7 @@ class LTIBlock(
 
     # Indicates that this XBlock has been extracted from edx-platform.
     is_extracted = True
+    i18n_js_namespace = "XBlockLTII18N"
 
     def max_score(self):
         return self.weight if self.has_score else None
@@ -499,6 +500,18 @@ class LTIBlock(
         # This lets all plaintext through.
         sanitized_comment = nh3.clean(self.score_comment)
 
+        # The score text next to the title, translated with the block's catalog as in the built-in block.
+        gettext = self.runtime.service(self, "i18n").ugettext
+        if self.module_score is not None:
+            # Translators: "points" is the student's achieved score on this LTI unit, and "total_points" is the
+            # maximum number of points achievable.
+            score_text = gettext("{points} / {total_points} points").format(
+                points=self.module_score, total_points=self.weight
+            )
+        else:
+            # Translators: "total_points" is the maximum number of points achievable on this LTI unit
+            score_text = gettext("{total_points} points possible").format(total_points=self.weight)
+
         return {
             "input_fields": self.get_input_fields(),
             # These parameters do not participate in OAuth signing.
@@ -512,6 +525,7 @@ class LTIBlock(
             "has_score": self.has_score,
             "weight": self.weight,
             "module_score": self.module_score,
+            "score_text": score_text,
             "comment": sanitized_comment,
             "description": self.description,
             "ask_to_send_username": self.ask_to_send_username,
@@ -519,6 +533,19 @@ class LTIBlock(
             "button_text": self.button_text,
             "accept_grades_past_due": self.accept_grades_past_due,
         }
+
+    def _add_i18n_js_catalog(self, fragment):
+        """
+        Add this block's JavaScript translation catalog to the fragment, if the runtime provides one.
+
+        The catalog defines ``window.XBlockLTII18N`` (see ``i18n_js_namespace``).
+        Add it before the block's own JS.
+        """
+        i18n_service = self.runtime.service(self, "i18n")
+        url_getter = getattr(i18n_service, "get_javascript_i18n_catalog_url", None)
+        url = url_getter(self) if url_getter else None
+        if url:
+            fragment.add_javascript_url(url)
 
     def student_view(self, _context=None):
         """
@@ -532,6 +559,7 @@ class LTIBlock(
         )
 
         frag.add_css(resource_loader.load_unicode("static/css/lti.css"))
+        self._add_i18n_js_catalog(frag)
         frag.add_javascript(resource_loader.load_unicode("static/js/src/lti.js"))
         frag.initialize_js("LTIBlock")
         return frag
@@ -1006,7 +1034,7 @@ oauth_consumer_key="", oauth_signature="frVp4JuvT1mVXlxktiAUjQ7%2F1cw%3D"',
             close_date = due_date + self.graceperiod
         else:
             close_date = due_date
-        return close_date is not None and datetime.datetime.now(UTC) > close_date
+        return close_date is not None and datetime.datetime.now(ZoneInfo("UTC")) > close_date
 
     @classmethod
     def definition_from_xml(cls, xml_object, system):

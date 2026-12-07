@@ -7,18 +7,7 @@
     </h3>
     
     {% if has_score and weight %}
-        <div class="problem-progress">
-            {% if module_score is not None %}
-                {# Translators: "points" is the student's achieved score on this LTI unit, and "total_points" is the maximum number of points achievable. #}
-                {% trans "points" as points_trans %}
-                {% trans "{points} / {total_points} points" as score_trans %}
-                ({{ module_score }} / {{ weight }} {{ points_trans }})
-            {% else %}
-                {# Translators: "total_points" is the maximum number of points achievable on this LTI unit #}
-                {% trans "total_points" as total_points_trans %}
-                ({{ weight }} {{ total_points_trans }} possible)
-            {% endif %}
-        </div>
+        <div class="problem-progress">({{ score_text }})</div>
     {% endif %}
     
     <div
@@ -37,7 +26,8 @@
                 {% endif %}
                 <p class="lti-link external">
                     <a target="_blank" class="link_lti_new_window" rel="noopener" href="{{ form_url }}">
-                        {{ button_text|default:_('View resource in a new window') }}
+                        {% trans 'View resource in a new window' as default_button_text %}
+                        {{ button_text|default:default_button_text }}
                         <span class="icon fa fa-external-link" aria-hidden="true"></span>
                     </a>
                 </p>
@@ -57,12 +47,12 @@
         {% endif %}
     {% elif not hide_launch %}
         <h4 class="hd hd-4 error_message">
-            {{ _('Please provide launch_url. Click "Edit", and fill in the required fields.') }}
+            {% trans 'Please provide launch_url. Click "Edit", and fill in the required fields.' %}
         </h4>
     {% endif %}
     
     {% if has_score and comment %}
-        <h4 class="hd hd-4 problem-feedback-label">${_("Feedback on your work from the grader:")}</h4>
+        <h4 class="hd hd-4 problem-feedback-label">{% trans "Feedback on your work from the grader:" %}</h4>
         <div class="problem-feedback">
             {# sanitized with nh3 in view #}
             {{ comment|safe }}
