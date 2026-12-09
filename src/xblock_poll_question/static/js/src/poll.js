@@ -63,7 +63,8 @@ function PollBlock(runtime, element) {
                 answer.questionEl = $('<div class="question"></div>');
                 answer.buttonEl = $('<div class="button"></div>');
 
-                answer.textEl = $('<div class="text"></div>').html(value);
+                // Answers show as plain text, as in the built-in block; the question is HTML.
+                answer.textEl = $('<div class="text"></div>').text(value);
 
                 answer.questionEl.append(answer.buttonEl).append(answer.textEl);
                 answer.el.append(answer.questionEl);
@@ -172,7 +173,7 @@ function PollBlock(runtime, element) {
 
     // Start execution: get state, then initialize
     try {
-        jsonConfig = JSON.parse(questionEl.children('.poll_question_div').html());
+        jsonConfig = JSON.parse(questionEl.children('.poll_question_div').text());
 
         $.ajax({
             type: 'POST',
@@ -186,7 +187,7 @@ function PollBlock(runtime, element) {
                     jsonConfig.poll_answers[index] = value;
                 });
 
-                questionEl.children('.poll_question_div').html(JSON.stringify(jsonConfig));
+                questionEl.children('.poll_question_div').text(JSON.stringify(jsonConfig));
                 renderQuestion();
             }
         });

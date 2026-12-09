@@ -218,7 +218,12 @@ class PollBlock(LegacyXmlMixin, XBlock):
     def handle_reset_state(self, data, suffix=""):  # pylint: disable=unused-argument
         """
         handler to Reset poll answer.
+
+        Like the built-in block, only a learner who has voted can reset, and only if the poll allows it
+        (``reset="false"`` in the OLX turns it off).
         """
+        if not self.voted or str(self.xml_attributes.get("reset", "true")).lower() == "false":
+            return {"error": "Unknown Command!"}
 
         self.voted = False
 
