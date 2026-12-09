@@ -1,6 +1,10 @@
 # --- ROOT FILES ---
 include LICENSE.txt README.rst
 
+# --- BUILD BACKEND ---
+# pyproject.toml's backend-path points here; a wheel built from the sdist needs it.
+include build_backend/xblocks_core_build.py
+
 # --- PACKAGE DATA ---
 recursive-include src *.html *.js *.css *.jar *.png *.gif *.jpg *.jpeg *.svg *.yaml *.underscore
 
@@ -14,6 +18,7 @@ global-exclude webpack*.config.js karma*.js package*.json package-lock.json .git
 # NOTE: The `*` here only looks one directory deep (e.g., `foo/tests`).
 prune src/*/tests
 prune src/*/spec
+prune build_backend/tests
 
 # Because MANIFEST.in does not support `**` (globstar) for infinite folder depth,
 # generic wildcards cannot reach deeply nested folders. We must explicitly prune
