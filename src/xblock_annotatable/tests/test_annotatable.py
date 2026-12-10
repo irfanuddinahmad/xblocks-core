@@ -202,6 +202,17 @@ class AnnotatableBlockTestCase(unittest.TestCase):
         assert exported.tag == "annotatable"
         assert len(exported) == 0
 
+    def test_empty_data_exports_bare_element(self):
+        """
+        A block whose ``data`` an earlier release stored as ``""`` exports as a bare
+        ``<annotatable/>`` instead of None, so the exported course still imports.
+        """
+        for data in ("", "  \n"):
+            exported = self._block_with_data(data).definition_to_xml(None)
+            assert exported is not None
+            assert exported.tag == "annotatable"
+            assert len(exported) == 0
+
 
 class AnnotatableBlockI18nJsCatalogTest(unittest.TestCase):
     """Tests for loading the block's namespaced JavaScript translation catalog."""
