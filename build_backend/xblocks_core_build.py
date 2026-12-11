@@ -1,13 +1,15 @@
 """
 setuptools, but refuse to build an sdist or wheel without the webpack bundles.
 
-Blocks with an ``assets/`` folder build their JS and CSS into ``public/``, which
-is gitignored, so a fresh checkout has none and setuptools would package
-without them.  The sdist has ``public/`` but not ``assets/``, so building a
-wheel from it passes this check without node.  Editable installs are not
-checked.
+Blocks whose ``assets/package.json`` has a ``build`` script build their JS and
+CSS into ``public/``, which is gitignored, so a fresh checkout has none and
+setuptools would package without them.  An ``assets/`` folder without a
+``build`` script (only JS tests, for example) has nothing to package.  The
+sdist has ``public/`` but not ``assets/``, so building a wheel from it passes
+this check without node.  Editable installs are not checked.
 """
 
+import json
 from pathlib import Path
 
 from setuptools import build_meta
@@ -25,10 +27,14 @@ from setuptools.build_meta import (  # noqa: F401  # pylint: disable=unused-impo
 
 def check_frontend_built():
     """
-    Raise if any block with an ``assets/`` folder has no built ``public/`` files.
+    Raise if any block whose ``assets/`` has a ``build`` script has no built ``public/`` files.
     """
     missing = []
     for assets in sorted(Path("src").glob("*/assets")):
+        package_json = assets / "package.json"
+        scripts = json.loads(package_json.read_text()).get("scripts", {}) if package_json.is_file() else {}
+        if "build" not in scripts:
+            continue
         public = assets.parent / "public"
         # rglob walks every subfolder of public/ and yields nothing if it doesn't exist.
         # Count only files, since webpack can leave empty folders behind.
