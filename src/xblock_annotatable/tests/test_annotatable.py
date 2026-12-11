@@ -163,6 +163,23 @@ class AnnotatableBlockTestCase(unittest.TestCase):
         self.assertEqual(self.annotatable.display_name, "New Display Name")
         self.assertEqual(self.annotatable.data, self.sample_xml)
 
+    def test_submit_studio_edits_with_empty_editor(self):
+        """
+        Saving a cleared editor keeps the previous OLX, as the built-in block did, instead
+        of storing ``data = ""``.
+        """
+        self.annotatable.data = self.sample_xml
+        for empty in ("", None):
+            mock_request = MagicMock()
+            mock_request.method = "POST"
+            mock_request.body = json.dumps({"display_name": "Renamed", "data": empty}).encode("utf-8")
+
+            response = self.annotatable.submit_studio_edits(mock_request)
+
+            self.assertEqual(json.loads(response.body.decode("utf-8"))["result"], "success")  # pylint: disable=no-member
+            self.assertEqual(self.annotatable.display_name, "Renamed")
+            self.assertEqual(self.annotatable.data, self.sample_xml)
+
     def _block_with_data(self, data):
         runtime = TestRuntime()
         scope_ids = ScopeIds("user_id", "block_type", "block_id", "context_key")

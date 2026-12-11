@@ -254,7 +254,9 @@ class AnnotatableBlock(LegacyXmlMixin, XBlock):
 
         if display_name is not None:
             self.display_name = display_name
-        if xml_data is not None:
+        # Like the built-in block (Studio's save handler skips an empty ``data``), never
+        # store an empty editor: keep the previous OLX instead.
+        if xml_data:
             self.data = xml_data
 
         return {"result": "success"}
