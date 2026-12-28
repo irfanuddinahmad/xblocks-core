@@ -113,68 +113,52 @@
 .annotatable-wrapper .annotatable-span .annotatable-comment {
   display: none;
 }
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip {
+.annotatable-wrapper .annotatable-tooltip {
+  position: absolute;
+  z-index: 15001;
+  box-sizing: content-box;
+  width: max-content;
+  min-width: 50px;
+  max-width: 375px;
   font-size: 0.875em;
+  line-height: normal;
   border: 1px solid #333;
   border-radius: 1em;
   background-color: rgba(0, 0, 0, 0.85);
   color: var(--white, #fff);
   -webkit-font-smoothing: antialiased;
 }
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip .ui-tooltip-titlebar {
-  font-size: 1em;
-  color: inherit;
-  background-color: transparent;
-  padding: calc((var(--baseline, 20px) / 4)) calc((var(--baseline, 20px) / 2));
-  border: none;
-}
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip .ui-tooltip-titlebar .ui-tooltip-title {
+.annotatable-wrapper .annotatable-tooltip .annotatable-tooltip-title {
+  margin: calc((var(--baseline, 20px) / 4)) calc((var(--baseline, 20px) / 2));
   padding: calc((var(--baseline, 20px) / 4)) 0;
   border-bottom: 2px solid #333;
   font-weight: bold;
 }
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip .ui-tooltip-titlebar .ui-tooltip-icon {
-  right: 10px;
-  background: #333;
-}
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip .ui-tooltip-titlebar .ui-state-hover {
-  color: inherit;
-  border: 1px solid var(--gray-l3, #c8c8c8);
-}
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip .ui-tooltip-content {
-  color: inherit;
+.annotatable-wrapper .annotatable-tooltip .annotatable-tooltip-content {
+  padding: 0 calc((var(--baseline, 20px) / 2));
   font-size: 0.875em;
-  text-align: left;
   font-weight: 400;
-  padding: 0 calc((var(--baseline, 20px) / 2)) calc((var(--baseline, 20px) / 2)) calc((var(--baseline, 20px) / 2));
-  background-color: transparent;
-  border-color: transparent;
+  text-align: left;
+  overflow-wrap: break-word;
 }
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip p {
+.annotatable-wrapper .annotatable-tooltip p {
   color: inherit;
   line-height: normal;
 }
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip-annotatable {
-  max-width: 375px;
-}
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip-annotatable .ui-tooltip-content {
-  padding: 0 calc((var(--baseline, 20px) / 2));
-}
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip-annotatable .ui-tooltip-content .annotatable-comment {
+.annotatable-wrapper .annotatable-tooltip .annotatable-comment {
   display: block;
   margin: 0 0 calc((var(--baseline, 20px) / 2)) 0;
   max-height: 225px;
   overflow: auto;
-  line-height: normal;
 }
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip-annotatable .ui-tooltip-content .annotatable-reply {
+.annotatable-wrapper .annotatable-tooltip .annotatable-reply {
   display: block;
   border-top: 2px solid #333;
   padding: calc((var(--baseline, 20px) / 4)) 0;
   margin: 0;
   text-align: center;
 }
-.annotatable-wrapper .ui-tooltip.qtip.ui-tooltip-annotatable::after {
+.annotatable-wrapper .annotatable-tooltip::after {
   content: '';
   display: inline-block;
   position: absolute;
@@ -185,4 +169,5 @@
   margin-left: calc(-1 * (var(--baseline, 20px) / 4));
   border: 10px solid transparent;
   border-top-color: rgba(0, 0, 0, 0.85);
+  pointer-events: none;
 }

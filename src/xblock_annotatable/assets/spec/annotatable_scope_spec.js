@@ -6,8 +6,6 @@ describe('Annotatable with two blocks on the page', function() {
     var first, second;
 
     beforeEach(function() {
-        // Like the platform's helper.js: a spy, so `qtip('api')` returns undefined (no tooltip shown).
-        spyOn($.fn, 'qtip');
         loadFixtures('annotatable.html');
         first = $('.xblock-student_view.xmodule_AnnotatableModule');
         second = first.clone().insertAfter(first);

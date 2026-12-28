@@ -26,8 +26,28 @@ function Annotatable(runtime, element) {
     var problemInputSelector = 'div.problem .annotation-input';
     var problemReturnSelector = 'div.problem .annotation-return';
 
+    /*
+    Popup timing in milliseconds. The hide delay gives the learner time to move the mouse from
+    the span to the popup, which contains the reply link.
+    */
+    var showDelay = 90;
+    var hideDelay = 500;
+
+    /*
+    Space in pixels between the popup and the annotated text
+    */
+    var tipGap = 3;
+
     var annotationsHidden = false;
     var instructionsHidden = false;
+
+    /*
+    The block's popup (created when it's first shown), the span it's shown for, and its timers
+    */
+    var $tip = null;
+    var tipSpan = null;
+    var showTimer = null;
+    var hideTimer = null;
 
     var $el = $(element);
 
@@ -61,9 +81,8 @@ function Annotatable(runtime, element) {
 
         /*
         Initialize handler for 'reply to annotation' events that scroll to
-        the associated problem. The reply buttons are part of the tooltip
-        content. It's important that the tooltips be configured to render
-        as descendants of the annotation module and *not* the document.body.
+        the associated problem. The reply buttons are part of the popup
+        content, which is rendered inside the block (see createTip).
         */
         $el.on('click', replySelector, onClickReply);
 
@@ -79,59 +98,82 @@ function Annotatable(runtime, element) {
 
     function initTips() {
         /*
-        Tooltips are used to display annotations for highlighted text spans
+        Popups are used to display annotations for highlighted text spans
         */
-        find(spanSelector).each(function(index, el) {
-            $(el).qtip(getSpanTipOptions(el));
+        find(spanSelector)
+            .on('mouseenter', function() {
+                scheduleShowTip(this);
+            })
+            .on('mouseleave', scheduleHideTip)
+            .on('click', function() {
+                showTip(this);
+            });
+
+        $(window).on('resize', function() {
+            if (isTipVisible()) {
+                positionTip();
+            }
         });
     }
 
-    function getSpanTipOptions(el) {
-        return {
-            content: {
-                title: {
-                    text: makeTipTitle(el),
-                },
-                text: makeTipContent(el),
-            },
-            position: {
-                /*
-                Of tooltip
-                */
-                my: 'bottom center',
-                /*
-                Of target
-                */
-                at: 'top center',
-                /*
-                Where the tooltip was triggered (i.e., the annotation span)
-                */
-                target: $(el),
-                container: find(wrapperSelector),
-                adjust: {
-                    y: -5,
-                },
-            },
-            show: {
-                event: 'click mouseenter',
-                solo: true,
-            },
-            hide: {
-                event: 'click mouseleave',
-                delay: 500,
-                /*
-                Don't hide the tooltip if it is moused over
-                */
-                fixed: true,
-            },
-            style: {
-                classes: 'ui-tooltip-annotatable',
-            },
-            events: {
-                show: onShowTip,
-                move: onMoveTip,
-            },
-        };
+    function createTip() {
+        /*
+        Render the popup as a descendant of the block and *not* the document.body, so that clicks
+        on its reply link reach the block's handler.
+        */
+        return $('<div class="annotatable-tooltip" role="alert" aria-live="polite" aria-atomic="false"></div>')
+            .append('<div class="annotatable-tooltip-title"></div>')
+            .append('<div class="annotatable-tooltip-content"></div>')
+            .on('mouseenter', clearTipTimers)
+            .on('mouseleave', scheduleHideTip)
+            .hide()
+            .appendTo(find(wrapperSelector));
+    }
+
+    function clearTipTimers() {
+        clearTimeout(showTimer);
+        clearTimeout(hideTimer);
+    }
+
+    function scheduleShowTip(el) {
+        clearTipTimers();
+        showTimer = setTimeout(function() {
+            showTip(el);
+        }, showDelay);
+    }
+
+    function scheduleHideTip() {
+        clearTipTimers();
+        hideTimer = setTimeout(hideTip, hideDelay);
+    }
+
+    function showTip(el) {
+        clearTipTimers();
+        if (annotationsHidden) {
+            return;
+        }
+        $tip = $tip || createTip();
+        tipSpan = el;
+        $tip.find('.annotatable-tooltip-title').html(makeTipTitle(el));
+        $tip.find('.annotatable-tooltip-content').empty().append(makeTipContent(el));
+
+        /*
+        Show one popup at a time, also when there are several Annotatable blocks on the page
+        */
+        $('.annotatable-tooltip').not($tip).hide();
+        $tip.show();
+        positionTip();
+    }
+
+    function hideTip() {
+        clearTipTimers();
+        if ($tip) {
+            $tip.hide();
+        }
+    }
+
+    function isTipVisible() {
+        return Boolean($tip) && $tip.is(':visible');
     }
 
     function onClickToggleAnnotations(e) {
@@ -150,64 +192,47 @@ function Annotatable(runtime, element) {
         returnFrom(e.currentTarget);
     }
 
-    function onShowTip(event, api) {
-        if (annotationsHidden) {
-            event.preventDefault();
-        }
-    }
-
-    function onMoveTip(event, api, position) {
+    function positionTip() {
         /*
-      This method handles a vertical positioning bug in Firefox as
-      well as an edge case in which a tooltip is displayed above a
-      non-overlapping span like this:
+      Center the popup above the span. This also handles an edge case in which a popup is
+      displayed above a non-overlapping span like this:
 
-                           (( TOOLTIP ))
+                           (( POPUP ))
                                 \/
       text text text ... text text text ...... <span span span>
       <span span span>
 
-      The problem is that the tooltip looks disconnected from both spans, so
-      we should re-position the tooltip to appear above the span.
+      The problem is that the popup looks disconnected from both spans, so
+      we should re-position the popup to appear above the span.
       */
-        var tip = api.elements.tooltip;
-        var adjustY = (api.options.position && api.options.position.adjust && api.options.position.adjust.y) || 0;
-        var container = (api.options.position && api.options.position.container) || $('body');
-        var target = api.elements.target;
-        var rects = $(target).get(0).getClientRects();
-        var isNonOverlapping = rects && rects.length === 2 && rects[0].left > rects[1].right;
-        var focusRect;
+        var rects = tipSpan.getClientRects();
+        if (!rects.length) {
+            return;
+        }
+        var isNonOverlapping = rects.length === 2 && rects[0].left > rects[1].right;
+        var focusRect = rects[0];
 
-        if (isNonOverlapping) {
+        if (isNonOverlapping && rects[1].width >= rects[0].width) {
             /*
             Choose the largest of the two non-overlapping spans and display
-            the tooltip above the center of it
+            the popup above the center of it
             */
-            focusRect = rects[0].width > rects[1].width ? rects[0] : rects[1];
-        } else {
-            /*
-            Always compute the new position because Firefox doesn't
-            properly vertically position the tooltip
-            */
-            focusRect = rects[0];
+            focusRect = rects[1];
         }
 
-        var rectCenter = focusRect.left + focusRect.width / 2;
-        var rectTop = focusRect.top;
-        var tipWidth = $(tip).width();
-        var tipHeight = $(tip).height();
+        var tipWidth = $tip.outerWidth();
 
         /*
-        Tooltip is positioned relative to its container, so we need to factor in offsets
+        The popup is positioned relative to its container, so we need to factor in offsets
         */
-        var containerOffset = $(container).offset();
+        var containerOffset = find(wrapperSelector).offset();
         var offsetLeft = -containerOffset.left;
         var offsetTop = $(document).scrollTop() - containerOffset.top;
-        var tipLeft = offsetLeft + rectCenter - tipWidth / 2;
-        var tipTop = offsetTop + rectTop - tipHeight + adjustY;
+        var tipLeft = offsetLeft + focusRect.left + focusRect.width / 2 - tipWidth / 2;
+        var tipTop = offsetTop + focusRect.top - $tip.outerHeight() - tipGap;
 
         /*
-        Make sure the new tip position doesn't clip the edges of the screen
+        Make sure the new popup position doesn't clip the edges of the screen
         */
         var winWidth = $(window).width();
         if (tipLeft < offsetLeft) {
@@ -216,13 +241,7 @@ function Annotatable(runtime, element) {
             tipLeft = winWidth + offsetLeft - tipWidth;
         }
 
-        /*
-        Update the position object (used by qTip2 to show the tip after the move event)
-        */
-        $.extend(position, {
-            left: tipLeft,
-            top: tipTop,
-        });
+        $tip.css({ left: tipLeft, top: tipTop });
     }
 
     function getSpanForProblemReturn(el) {
@@ -244,12 +263,7 @@ function Annotatable(runtime, element) {
         var hide = annotationsHidden;
         toggleAnnotationButtonText(hide);
         toggleSpans(hide);
-        toggleTips(hide);
-    }
-
-    function toggleTips(hide) {
-        var visible = findVisibleTips();
-        hideTips(visible);
+        hideTip();
     }
 
     function toggleAnnotationButtonText(hide) {
@@ -325,20 +339,13 @@ function Annotatable(runtime, element) {
     }
 
     function makeTipContent(el) {
-        return function(api) {
-            var text = $(el).data('comment-body');
-            var comment = createComment(text);
-            var problemId = getProblemId(el);
-            var reply = createReplyLink(problemId);
-            return $(comment).add(reply);
-        };
+        var comment = createComment($(el).data('comment-body'));
+        var reply = createReplyLink(getProblemId(el));
+        return $(comment).add(reply);
     }
 
     function makeTipTitle(el) {
-        return function(api) {
-            var title = $(el).data('comment-title');
-            return title || gettext('Commentary');
-        };
+        return $(el).data('comment-title') || gettext('Commentary');
     }
 
     function createComment(text) {
@@ -354,22 +361,6 @@ function Annotatable(runtime, element) {
             + linkText
             + '</a>',
         ); // xss-lint: disable=javascript-concat-html
-    }
-
-    function findVisibleTips() {
-        var visible = [];
-        find(spanSelector).each(function(index, el) {
-            var api = $(el).qtip('api');
-            var tip = $(api && api.elements.tooltip);
-            if (tip.is(':visible')) {
-                visible.push(el);
-            }
-        });
-        return visible;
-    }
-
-    function hideTips(elements) {
-        $(elements).qtip('hide');
     }
 
     function _once(fn) {
