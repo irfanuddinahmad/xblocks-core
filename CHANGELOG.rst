@@ -14,6 +14,15 @@ Change Log
 Unreleased
 **********
 
+0.16.5 - 2026-12-29
+**********************************************
+
+Fixed
+=====
+* Convert OLX and ``policy.json`` values to the type of the field they set, so
+  a course import no longer drops HTML, Poll, Word Cloud, Annotatable, LTI and
+  Discussion components that set ``start`` or another typed field.
+
 0.16.4 - 2026-12-23
 **********************************************
 
