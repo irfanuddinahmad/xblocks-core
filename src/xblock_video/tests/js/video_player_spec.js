@@ -985,7 +985,6 @@ import _ from 'underscore';
                             state.browserIsSafari = true;
                         });
 
-                        // Restored from openedx-platform xmodule/js/spec/video/video_player_spec.js (removed in openedx/openedx-platform#38750)
                         it('can use native hls playback support', function() {
                             expect(state.videoPlayer.player.hls).toBeUndefined();
                         });
@@ -998,7 +997,6 @@ import _ from 'underscore';
                         state = jasmine.initializeHLSPlayer({sources: ['/base/fixtures/hls/hls.m3u8']});
                     });
 
-                    // Restored from openedx-platform xmodule/js/spec/video/video_player_spec.js (removed in openedx/openedx-platform#38750)
                     it('shows error message if hls is not supported', function() {
                         expect($('.video-hls-error')).not.toHaveClass('is-hidden');
                         expect($('.video-hls-error').text().trim()).toEqual(

@@ -18,8 +18,7 @@ const config = {
     },
     resolve: {
         alias: {
-            'edx-ui-toolkit/js': 'edx-ui-toolkit/src/js',
-            'hls': 'hls.js/dist/hls.js'
+            'edx-ui-toolkit/js': 'edx-ui-toolkit/src/js'
         }
     },
     externals: {

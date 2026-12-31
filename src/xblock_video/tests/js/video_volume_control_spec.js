@@ -42,7 +42,6 @@
                 expect(volumeControl.volume).toEqual(75);
             });
 
-            // Restored from openedx-platform xmodule/js/spec/video/video_volume_control_spec.js (removed in openedx/openedx-platform#38750)
             it('render the volume control', function(done) {
                 jasmine.waitUntil(function() {
                     return state.videoVolumeControl &&
