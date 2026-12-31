@@ -11,6 +11,7 @@ from lxml import etree
 from web_fragments.fragment import Fragment
 from webob import Request
 from xblock.exceptions import NoSuchHandlerError
+from xblock.field_data import DictFieldData
 from xblock.fields import ScopeIds
 from xblock.test.toy_runtime import ToyRuntime
 
@@ -52,7 +53,7 @@ class TestWordCloudBlock(TestCase):
     def setUp(self):
         super().setUp()
         scope_ids = ScopeIds("1", "2", "3", "4")
-        self.block = WordCloudBlock(ToyRuntime(), scope_ids=scope_ids)
+        self.block = WordCloudBlock(ToyRuntime(), field_data=DictFieldData({}), scope_ids=scope_ids)
 
     def test_my_student_view(self):
         """Test the basic view loads."""
@@ -213,7 +214,7 @@ class TestWordCloudBlock(TestCase):
         submitted_values = {
             "display_name": "New Word Cloud",
             "instructions": "This is a Test",
-            "num_inputs": 5,
+            "num_inputs": 7,
             "num_top_words": 10,
             "display_student_percents": False,
         }
